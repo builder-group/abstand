@@ -91,7 +91,7 @@ Check `BrowserInfo.findAddressBar` too, so observation reaches the browser's URL
 | Opera          | `com.operasoftware.Opera`    | `chromium` | Found                    | Not observed        |
 | Arc            | `company.thebrowser.Browser` | `chromium` | Found                    | Found               |
 | Dia            | `company.thebrowser.dia`     | `chromium` | Not observed             | Found               |
-| ego lite       | `com.citrolabs.ego.lite`      | `ego`      | Found                    | Found               |
+| ego lite       | `com.citrolabs.ego.lite`     | `ego`      | Found                    | Found               |
 | Vivaldi        | `com.vivaldi.Vivaldi`        | `vivaldi`  | Found                    | Found               |
 | Safari         | `com.apple.Safari`           | `safari`   | Found                    | Found               |
 | Firefox        | `org.mozilla.firefox`        | `gecko`    | Found (`AXComboBox`)     | Found               |

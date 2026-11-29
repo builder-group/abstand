@@ -335,10 +335,11 @@ fn main() {
 ```
 
 `get_installed_apps()` recursively scans the standard user, local, and system application
-directories while excluding helpers embedded inside application bundles. Unreadable directories
-and invalid application bundles are skipped. Use `get_installed_app()` when you have a bundle
-identifier and need an exact lookup through macOS application registration. This lookup is not
-limited to those scanned directories.
+directories and `/System/Library/CoreServices/Applications`, while excluding helpers embedded
+inside application bundles. User-facing system apps outside these directories are added by
+bundle identifier. Unreadable directories and invalid application bundles are skipped. Use
+`get_installed_app()` when you have a bundle identifier and need an exact lookup through macOS
+application registration. This lookup is not limited to those scanned directories.
 
 ### Website Icons
 

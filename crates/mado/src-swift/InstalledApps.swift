@@ -37,11 +37,18 @@ func scanInstalledApps(includeIcon: Bool, includeAppColor: Bool, iconSize: Int)
 
 private func installedApplicationUrls() -> [URL] {
     let fileManager = FileManager.default
-    let applicationDirectories = fileManager.urls(
+    var applicationDirectories = fileManager.urls(
         for: .applicationDirectory,
         in: [.userDomainMask, .localDomainMask, .systemDomainMask]
     )
-    var appUrls: [URL] = []
+    // Note: Only this subfolder of CoreServices is scanned because the rest is mostly background
+    // agents and UI servers. User-facing apps there are listed in `unlistedSystemAppBundleIds`.
+    applicationDirectories.append(
+        URL(fileURLWithPath: "/System/Library/CoreServices/Applications", isDirectory: true)
+    )
+    var appUrls = unlistedSystemAppBundleIds.compactMap {
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)
+    }
 
     for directory in applicationDirectories {
         // Note: Package descendants can contain embedded helpers that should not appear as installed apps
@@ -63,6 +70,11 @@ private func installedApplicationUrls() -> [URL] {
 
     return appUrls
 }
+
+/// User-facing system apps that live outside the scanned directories.
+private let unlistedSystemAppBundleIds = [
+    "com.apple.finder"
+]
 
 func getInstalledApp(
     bundleId: String,

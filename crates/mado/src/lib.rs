@@ -222,9 +222,11 @@ pub fn is_accessibility_trusted() -> bool {
 
 // MARK: - App Information
 
-/// Discover applications in the standard application directories.
+/// Discover installed applications.
 ///
-/// Scans the standard user, local, and system application directories recursively.
+/// Scans the standard user, local, and system application directories recursively, plus
+/// `/System/Library/CoreServices/Applications`. User-facing system apps outside these
+/// directories are added by bundle identifier.
 /// Embedded helper apps inside application bundles are excluded. Directories and application
 /// bundles that cannot be read are skipped. Results are deduplicated by bundle identifier and
 /// sorted alphabetically by name.
