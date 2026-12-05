@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
+import * as z from 'zod';
 import { Button, ContentPage, useToastsCx } from '@/components';
 import {
 	BlockSection,
@@ -11,14 +12,29 @@ import {
 } from '@/modules/intentions';
 
 export const Route = createFileRoute('/window/main/_sidebar/intentions/new/block/')({
+	validateSearch: (search) => {
+		const result = SNewBlockIntentionRouteSearch.safeParse(search);
+		return result.success ? result.data : {};
+	},
 	component: RouteComponent
+});
+
+const SNewBlockIntentionRouteSearch = z.object({
+	templateId: z.number().int().positive().optional()
 });
 
 function RouteComponent() {
 	const navigate = useNavigate();
+	const { templateId } = Route.useSearch();
 	const intentionsCx = useIntentionsCx();
 	const toastsCx = useToastsCx();
-	const cx = React.useMemo(() => new NewBlockIntentionCx(intentionsCx), [intentionsCx]);
+	const cx = React.useMemo(
+		() =>
+			new NewBlockIntentionCx(intentionsCx, {
+				template: templateId != null ? intentionsCx.getIntention(templateId) : null
+			}),
+		[intentionsCx, templateId]
+	);
 	const { formCx } = cx;
 
 	const isSubmitting = useFeatureState(formCx.$form.isSubmitting);
