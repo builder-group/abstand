@@ -102,13 +102,13 @@ export class BlockIntentionFormCx {
 		});
 	}
 
-	public resetToIntention(intention: specta.Intention): void {
+	public resetToIntention(intention: specta.Intention, options: { name?: string } = {}): void {
 		const formData = getFormDataFromIntention(intention);
 		if (formData == null) {
 			throw new Error('BlockIntentionFormCx can only reset from a block intention');
 		}
 
-		this.$form.fields.name.defaultValue = formData.name;
+		this.$form.fields.name.defaultValue = options.name ?? formData.name;
 		this.$form.fields.scope.defaultValue = formData.scope;
 		this.$form.fields.baseTargets.defaultValue = [...formData.baseTargets];
 		this.$form.fields.exceptionTargets.defaultValue = [...formData.exceptionTargets];
