@@ -1,25 +1,24 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { type specta } from '@/environment';
 import { type IntentionsCx } from '../IntentionsCx';
-import { BlockIntentionFormCx } from './BlockIntentionFormCx';
-import { type TBlockIntention } from './EditBlockIntentionCx';
+import {
+	blockIntentionFormConfig,
+	BlockIntentionFormCx,
+	getFormDataFromIntention,
+	type TBlockIntentionFormData
+} from './BlockIntentionFormCx';
 
 export class NewBlockIntentionCx {
 	private readonly intentionsCx: IntentionsCx;
 
-	public readonly formCx = new BlockIntentionFormCx({ mode: 'create' });
+	public readonly formCx: BlockIntentionFormCx;
 
-	constructor(intentionsCx: IntentionsCx) {
+	constructor(intentionsCx: IntentionsCx, options: TNewBlockIntentionCxOptions = {}) {
+		const { template = null } = options;
 		this.intentionsCx = intentionsCx;
-	}
-
-	public copyFrom(intention: TBlockIntention): void {
-		const existingNames = this.intentionsCx.$intentionIds
-			.get()
-			.map((id) => this.intentionsCx.getIntention(id)?.name)
-			.filter((name): name is string => name != null);
-		this.formCx.resetToIntention(intention, {
-			name: getNextCopyName(intention.name, existingNames)
+		this.formCx = new BlockIntentionFormCx({
+			mode: 'create',
+			initialData: template != null ? this.getTemplateFormData(template) : undefined
 		});
 	}
 
@@ -49,6 +48,19 @@ export class NewBlockIntentionCx {
 			.get()
 			.some((condition) => condition.transition === 'start' && condition.mode === 'now');
 	}
+
+	private getTemplateFormData(intention: specta.Intention): TBlockIntentionFormData | undefined {
+		const formData = getFormDataFromIntention(intention);
+		if (formData == null) {
+			return undefined;
+		}
+
+		const existingNames = this.intentionsCx.$intentionIds
+			.get()
+			.map((id) => this.intentionsCx.getIntention(id)?.name)
+			.filter((name): name is string => name != null);
+		return { ...formData, name: getNextNumberedName(intention.name, existingNames) };
+	}
 }
 
 export type TNewBlockIntentionSubmitError =
@@ -56,8 +68,13 @@ export type TNewBlockIntentionSubmitError =
 	| { code: 'createFailed'; message: string }
 	| { code: 'startFailed'; message: string; intention: specta.Intention };
 
-function getNextCopyName(sourceName: string, existingNames: string[]): string {
-	const baseName = sourceName.replace(/^(.+) \(\d+\)$/, '$1');
+interface TNewBlockIntentionCxOptions {
+	template?: specta.Intention | null;
+}
+
+// Note: Picks the next free numbered suffix, so "Focus" and "Focus (1)" both become "Focus (2)" when "Focus (1)" exists
+function getNextNumberedName(sourceName: string, existingNames: string[]): string {
+	const baseName = sourceName.replace(/ \(\d+\)$/, '');
 	const prefix = `${baseName} (`;
 	const nextNumber = existingNames.reduce((next, name) => {
 		if (!name.startsWith(prefix) || !name.endsWith(')')) {
@@ -67,12 +84,6 @@ function getNextCopyName(sourceName: string, existingNames: string[]): string {
 		return Number.isInteger(number) && number > 0 ? Math.max(next, number + 1) : next;
 	}, 1);
 	const suffix = ` (${nextNumber})`;
-	let availableBaseName = '';
-	for (const character of baseName) {
-		if (availableBaseName.length + character.length > 80 - suffix.length) {
-			break;
-		}
-		availableBaseName += character;
-	}
-	return `${availableBaseName.trimEnd()}${suffix}`;
+	const maxBaseLength = blockIntentionFormConfig.name.maxLength - suffix.length;
+	return `${baseName.slice(0, maxBaseLength).trimEnd()}${suffix}`;
 }

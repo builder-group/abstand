@@ -1,6 +1,8 @@
+import { useNavigate } from '@tanstack/react-router';
 import React from 'react';
 import {
 	Button,
+	CopyIcon,
 	DropMenu,
 	DropMenuContent,
 	DropMenuItem,
@@ -25,6 +27,7 @@ export const IntentionActions: React.FC<TIntentionActionsProps> = (props) => {
 		isDisabled = false,
 		editActions
 	} = props;
+	const navigate = useNavigate();
 	const intentionsCx = useIntentionsCx();
 	const toastsCx = useToastsCx();
 
@@ -138,6 +141,13 @@ export const IntentionActions: React.FC<TIntentionActionsProps> = (props) => {
 		});
 	}, [cx.intention.id, intentionsCx, isActive, isPaused, toastsCx]);
 
+	const handleUseAsTemplateAction = React.useCallback(() => {
+		void navigate({
+			to: '/window/main/intentions/new/block',
+			search: { templateId: cx.intention.id }
+		});
+	}, [cx.intention.id, navigate]);
+
 	// MARK: - Effects
 
 	React.useEffect(() => {
@@ -214,6 +224,14 @@ export const IntentionActions: React.FC<TIntentionActionsProps> = (props) => {
 					>
 						{isPaused ? <PlayIcon /> : <PauseIcon />}
 						<span>{getPauseActionLabel({ isActive, isPaused })}</span>
+					</DropMenuItem>
+					<DropMenuItem
+						// Note: Disabled with unsaved changes because the template is the saved Intention
+						disabled={isDisabled || isPending || hasUnsavedChanges}
+						onClick={handleUseAsTemplateAction}
+					>
+						<CopyIcon />
+						<span>Use as Template…</span>
 					</DropMenuItem>
 					<DropMenuItem
 						variant="destructive"

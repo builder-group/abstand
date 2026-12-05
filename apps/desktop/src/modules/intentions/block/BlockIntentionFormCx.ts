@@ -39,7 +39,14 @@ export class BlockIntentionFormCx {
 			fields: {
 				name: {
 					defaultValue: initialData.name,
-					validator: z.string().trim().min(1, 'Enter a name').max(80, 'Use 80 characters or less')
+					validator: z
+						.string()
+						.trim()
+						.min(1, 'Enter a name')
+						.max(
+							blockIntentionFormConfig.name.maxLength,
+							`Use ${blockIntentionFormConfig.name.maxLength} characters or less`
+						)
 				},
 				scope: {
 					defaultValue: initialData.scope,
@@ -102,13 +109,13 @@ export class BlockIntentionFormCx {
 		});
 	}
 
-	public resetToIntention(intention: specta.Intention, options: { name?: string } = {}): void {
+	public resetToIntention(intention: specta.Intention): void {
 		const formData = getFormDataFromIntention(intention);
 		if (formData == null) {
 			throw new Error('BlockIntentionFormCx can only reset from a block intention');
 		}
 
-		this.$form.fields.name.defaultValue = options.name ?? formData.name;
+		this.$form.fields.name.defaultValue = formData.name;
 		this.$form.fields.scope.defaultValue = formData.scope;
 		this.$form.fields.baseTargets.defaultValue = [...formData.baseTargets];
 		this.$form.fields.exceptionTargets.defaultValue = [...formData.exceptionTargets];
@@ -383,7 +390,9 @@ export interface TBlockIntentionConditionModeOption {
 	label: string;
 }
 
-function getFormDataFromIntention(intention: specta.Intention): TBlockIntentionFormData | null {
+export function getFormDataFromIntention(
+	intention: specta.Intention
+): TBlockIntentionFormData | null {
 	if (intention.behavior.type !== 'block') {
 		return null;
 	}
@@ -770,6 +779,9 @@ const blockIntentionFormValidator = {
 // MARK: - Config
 
 export const blockIntentionFormConfig = {
+	name: {
+		maxLength: 80
+	},
 	balancedDelay: {
 		defaultMs: 15_000,
 		minMs: 5_000,
