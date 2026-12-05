@@ -173,9 +173,16 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("Error while building tauri application")
-        .run(|app_handle, event| {
-            if let tauri::RunEvent::ExitRequested { api, .. } = event {
+        .run(|app_handle, event| match event {
+            tauri::RunEvent::ExitRequested { api, .. } => {
                 quit_policy::policy::handle_exit_requested(app_handle, &api);
             }
+            // Note: Reopening a running app (Finder, `open -a`) does not start a second process,
+            // so the single-instance callback never runs and the window must be shown here
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } => {
+                let _ = window::AppWindow::Main.show(app_handle);
+            }
+            _ => {}
         });
 }
