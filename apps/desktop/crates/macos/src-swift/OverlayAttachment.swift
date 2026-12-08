@@ -10,7 +10,8 @@ final class OverlayAttachment {
     private weak var window: NSWindow?
     private let processId: Int32
     private let targetId: UInt32
-    private let inset: NSEdgeInsets
+    private var inset: NSEdgeInsets
+    private var missingOrderRefreshes = 0
 
     private init(window: NSWindow, targetId: UInt32, processId: Int32, inset: NSEdgeInsets) {
         self.window = window
@@ -22,9 +23,17 @@ final class OverlayAttachment {
     static func attach(
         _ window: NSWindow, to targetId: UInt32, processId: Int32, inset: NSEdgeInsets
     ) {
-        attachments[window.windowNumber] = OverlayAttachment(
-            window: window, targetId: targetId, processId: processId, inset: inset
-        )
+        if let attachment = attachments[window.windowNumber],
+            attachment.window === window,
+            attachment.targetId == targetId,
+            attachment.processId == processId
+        {
+            attachment.inset = inset
+        } else {
+            attachments[window.windowNumber] = OverlayAttachment(
+                window: window, targetId: targetId, processId: processId, inset: inset
+            )
+        }
         refresh()
         if timer == nil {
             activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
@@ -72,6 +81,7 @@ final class OverlayAttachment {
             guard let index = targetIndex,
                 let targetFrame = frame(of: windows[index])
             else {
+                attachment.missingOrderRefreshes = 0
                 window.orderOut(nil)
                 continue
             }
@@ -88,9 +98,22 @@ final class OverlayAttachment {
             if window.frame != targetFrameInset {
                 window.setFrame(targetFrameInset, display: true)
             }
-            // Note: Raising the target can move it above the overlay, so restore their relative order when needed
-            if !window.isVisible || index == 0 || windowId(windows[index - 1]) != UInt32(id) {
+            // A hidden or misordered overlay cannot enforce a blocked decision. Retry relative
+            // placement first, then recover a window that stayed hidden after the previous retry.
+            let isImmediatelyAboveTarget = index > 0 && windowId(windows[index - 1]) == UInt32(id)
+            if isImmediatelyAboveTarget {
+                attachment.missingOrderRefreshes = 0
+            } else {
+                attachment.missingOrderRefreshes += 1
                 window.order(.above, relativeTo: Int(attachment.targetId))
+                if attachment.missingOrderRefreshes >= 2,
+                    isFrontmostTarget(windows, at: index, processId: attachment.processId)
+                {
+                    // order(_:relativeTo:) can leave a pooled, previously hidden window out of
+                    // the current Space. orderFrontRegardless() does not activate Abstand.
+                    window.orderFrontRegardless()
+                    window.order(.above, relativeTo: Int(attachment.targetId))
+                }
             }
         }
         stopTimerIfUnused()
@@ -114,6 +137,22 @@ final class OverlayAttachment {
 
     private static func windowId(_ window: [String: Any]) -> UInt32? {
         return (window[kCGWindowNumber as String] as? NSNumber)?.uint32Value
+    }
+
+    private static func isFrontmostTarget(
+        _ windows: [[String: Any]], at targetIndex: Int, processId: Int32
+    ) -> Bool {
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == processId else {
+            return false
+        }
+        let targetLevel = (windows[targetIndex][kCGWindowLayer as String] as? NSNumber)?.intValue
+            ?? 0
+        return !windows[..<targetIndex].contains { candidate in
+            let layer = (candidate[kCGWindowLayer as String] as? NSNumber)?.intValue ?? 0
+            return layer == targetLevel
+                && (candidate[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value
+                    != ProcessInfo.processInfo.processIdentifier
+        }
     }
 
     private static func frame(of window: [String: Any]) -> CGRect? {
