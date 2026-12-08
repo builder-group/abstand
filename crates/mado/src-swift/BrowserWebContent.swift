@@ -27,7 +27,12 @@ enum BrowserWebContent {
         var unreadableDocument: AXUIElement?
         let document = findTopLevelValue(in: window, readRole: readRole, readChildren: readChildren) {
             element -> (element: AXUIElement, url: String?)? in
-            if let url = readURL(element)?.absoluteString { return (element, url) }
+            if let url = readURL(element) {
+                // Note: Chromium renders popups such as tab search and the omnibox suggestions as
+                // WebUI on *.top-chrome hosts. They are browser interface, not the visible page.
+                if isBrowserInterfaceURL(url) { return nil }
+                return (element, url.absoluteString)
+            }
             if unreadableDocument == nil { unreadableDocument = element }
             return nil
         }
@@ -61,6 +66,10 @@ enum BrowserWebContent {
         }
 
         return nil
+    }
+
+    private static func isBrowserInterfaceURL(_ url: URL) -> Bool {
+        return url.host?.hasSuffix(".top-chrome") ?? false
     }
 
     static func isWebContentRole(_ role: String?) -> Bool {

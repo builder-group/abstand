@@ -24,6 +24,9 @@ assembly remain shared.
 
 Shared web-content traversal stops at the nearest `AXWebArea` or `AXDocument`.
 Nested web areas can represent embedded pages rather than the active tab.
+Web areas on `*.top-chrome` hosts are skipped. Chromium renders browser popups such as
+tab search and omnibox suggestions as WebUI pages there. A popup window then reports no
+URL instead of a browser-internal one, and the page underneath an omnibox popup is read.
 
 ### Special Cases
 

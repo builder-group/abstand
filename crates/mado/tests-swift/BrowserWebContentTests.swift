@@ -42,6 +42,40 @@ final class BrowserWebContentTests: XCTestCase {
         XCTAssertNil(document.url)
     }
 
+    func testSkipsChromiumInterfacePopupsBeforeThePage() throws {
+        let window = AXUIElementCreateApplication(1)
+        let omniboxPopup = AXUIElementCreateApplication(2)
+        let page = AXUIElementCreateApplication(3)
+
+        let document = try XCTUnwrap(BrowserWebContent.findDocument(
+            in: window,
+            readRole: { CFEqual($0, window) ? "AXWindow" : "AXWebArea" },
+            readChildren: { CFEqual($0, window) ? [omniboxPopup, page] : [] },
+            readURL: {
+                CFEqual($0, omniboxPopup)
+                    ? URL(string: "chrome://omnibox-popup.top-chrome/")
+                    : URL(string: "https://example.com/")
+            }
+        ))
+
+        XCTAssertTrue(CFEqual(document.element, page))
+        XCTAssertEqual(document.url, "https://example.com/")
+    }
+
+    func testReturnsNoDocumentForAChromiumInterfacePopupWindow() {
+        let window = AXUIElementCreateApplication(1)
+        let tabSearch = AXUIElementCreateApplication(2)
+
+        let document = BrowserWebContent.findDocument(
+            in: window,
+            readRole: { CFEqual($0, window) ? "AXWindow" : "AXWebArea" },
+            readChildren: { CFEqual($0, window) ? [tabSearch] : [] },
+            readURL: { _ in URL(string: "chrome://tab-search.top-chrome/") }
+        )
+
+        XCTAssertNil(document)
+    }
+
     func testReturnsNoDocumentWhenTheWindowHasNoWebContent() {
         let document = BrowserWebContent.findDocument(
             in: AXUIElementCreateApplication(1),
